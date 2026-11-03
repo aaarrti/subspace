@@ -9,13 +9,15 @@ This document is the implementation contract for the replacement. Implementers s
 ## Technology and deployment
 
 - Client: React 19, TypeScript, Vite, shadcn/ui, TanStack React Query, date-fns, and Recharts.
-- Server: Java Spring Boot with Spring Cloud Function, deployed as a public HTTPS Cloud Run service. The service serves the built single-page app and its `/api/v1/**` endpoints from one origin.
+- Server: Java Spring Boot with the Spring Cloud Function GCP adapter, deployed as one public HTTPS Cloud Run function (2nd gen HTTP function). The function serves the built single-page app and its `/api/v1/**` endpoints from one origin.
 - Identity: Firebase Authentication with Google as the sole sign-in provider. Signing in for the first time creates the Firebase account; there is no separate invite or registration approval.
 - Persistence: Firestore Enterprise edition with MongoDB compatibility in production, accessed through the MongoDB Java driver. The browser never connects to the database.
 - Local development: Docker Compose runs the React development server, Spring API, and official MongoDB image. The local server bypasses Firebase verification and supplies one fixed development UID.
 - Infrastructure: Terraform in `infra/terraform/` provisions the deployed Google Cloud resources and identity configuration.
-- Static hosting: package the Vite production output in the server image. Serve real asset paths as static files and fall back to `index.html` for browser routes. `/api/**` must never fall through to the SPA.
-- The Cloud Run service is publicly invokable so browsers can load the app and call its API. Every API endpoint other than health requires valid Firebase authentication. Public invocation does not mean public data access.
+- Static hosting: package the Vite production output as resources in the function deployment archive. Use one HTTP function entry point to route API requests and serve static assets. Serve real asset paths as files and fall back to `index.html` for browser routes; `/api/**` must never fall through to the SPA.
+- The Cloud Run function is publicly invokable so browsers can load the app and call its API. Every API endpoint other than health requires valid Firebase authentication. Public invocation does not mean public data access.
+- Use `spring-cloud-function-adapter-gcp` and the Google Functions Framework Java runner. The deployed HTTP function entry point is `org.springframework.cloud.function.adapter.gcp.GcfJarLauncher`; use a supported Java runtime compatible with the selected Spring Boot release.
+- The HTTP function receives the original method, full path, query parameters, headers, and body. It dispatches `/api/v1/**` to the API handlers and serves the packaged SPA for other browser routes. It must preserve status codes, response headers, content types, and binary asset bodies.
 
 ## User-visible product behavior
 
@@ -303,7 +305,7 @@ Use these collections in the configured database:
 
 The `users` and `subscriptions` values above are MongoDB collection names; each user profile uses the Firebase UID as `_id`, and each subscription has an opaque MongoDB document ID. The server assigns `ownerUid` from the verified token on create. Every list query includes `ownerUid == authenticatedUid`; every get/update/delete checks that same ownership before returning or modifying data. Never fetch a record by ID and return it before checking ownership. Add indexes for owner UID plus supported sort/filter fields and verify those indexes against Firestore MongoDB compatibility.
 
-All timestamps are UTC instants. Subscription start/end dates are ISO date-only strings, not timestamps. Price values are decimal strings. No payment occurrences, dashboard totals, or usage series are persisted; derive these from current subscription documents. Use only MongoDB operations and BSON types supported by Firestore with MongoDB compatibility; do not depend on unsupported MongoDB server features. The production connection must use the documented Firestore MongoDB-compatible connection settings: TLS, load-balanced mode, and retryable writes disabled. The Cloud Run service authenticates to the database with its attached Google Cloud service account and least-privilege database access. The local MongoDB server is not an exact emulator of Firestore behavior, so release validation must include integration checks against the deployed compatibility endpoint.
+All timestamps are UTC instants. Subscription start/end dates are ISO date-only strings, not timestamps. Price values are decimal strings. No payment occurrences, dashboard totals, or usage series are persisted; derive these from current subscription documents. Use only MongoDB operations and BSON types supported by Firestore with MongoDB compatibility; do not depend on unsupported MongoDB server features. The production connection must use the documented Firestore MongoDB-compatible connection settings: TLS, load-balanced mode, and retryable writes disabled. The Cloud Run function authenticates to the database with its attached Google Cloud service account and least-privilege database access. The local MongoDB server is not an exact emulator of Firestore behavior, so release validation must include integration checks against the deployed compatibility endpoint.
 
 Use a configured database name rather than hard-coding it into repository code. Local Compose uses `subscription_tracker`. Firestore database IDs have different naming constraints and cannot contain underscores; the production Firestore database ID is configured separately (for example, `subscription-tracker`) and supplied with the MongoDB-compatible connection URI. The collection name remains `subscriptions` in both environments.
 
@@ -311,17 +313,19 @@ Use a configured database name rather than hard-coding it into repository code. 
 
 Terraform lives under `infra/terraform/` and is the source of truth for deployed infrastructure. It provisions:
 
-- Required Google Cloud APIs and Firebase project/Authentication configuration.
+- Required Google Cloud APIs (including Cloud Functions v2, Cloud Build, and Cloud Run) and Firebase project/Authentication configuration.
 - Google as an enabled Firebase Authentication provider and authorized production/local web domains.
 - Firestore Enterprise database with MongoDB-compatible data access enabled, provisioned in the configured region with deletion protection for production.
-- Artifact Registry Docker repository.
-- Dedicated Cloud Run runtime service account with Firestore access and Firebase Admin identity-verification needs only.
-- Public Cloud Run v2 service and runtime configuration. Public invocation is required to serve the SPA and bearer-token API; do not interpret public invocation as authorization. Spring enforces Firebase auth and per-UID data ownership on every protected endpoint.
-- Terraform outputs for service URL, project ID, Firestore database ID, and image location.
+- GCS source bucket for the packaged function deployment archive.
+- Dedicated Cloud Run function runtime service account with Firestore access and Firebase Admin identity-verification needs only.
+- One HTTP Cloud Run function (2nd gen), managed in Terraform with `google_cloudfunctions2_function`, using the Java runtime, `GcfJarLauncher` entry point, packaged Spring Cloud Function application, service account, resource/scaling settings, and HTTP trigger. Cloud Run provides the function's runtime service.
+- Public function invocation so browsers can retrieve the SPA and send API requests. Spring enforces Firebase auth and per-UID data ownership on every protected endpoint.
+- Function invoker IAM binding for public HTTP access. Do not treat invocation permission as user authorization; all API protection remains in the function.
+- Terraform outputs for function URL, project ID, Firestore database ID, and source archive location.
 
-Project ID, region, environment-specific authorized domains, image reference, and service resource/scaling settings are variables. Firebase web configuration is public and can be provided to the Vite build; it must not contain a service account key. Never commit user data, service account keys, OAuth client secrets, real `.tfvars`, state files, or generated Terraform directories. If provider credentials/secrets are required, store them in Secret Manager and grant the runtime only access to the needed secret. The runtime uses Application Default Credentials from its attached service account.
+Project ID, region, environment-specific authorized domains, deployment archive path, and function resource/scaling settings are variables. Firebase web configuration is public and can be provided to the Vite build; it must not contain a service account key. Never commit user data, service account keys, OAuth client secrets, real `.tfvars`, state files, or generated Terraform directories. If provider credentials/secrets are required, store them in Secret Manager and grant the runtime only access to the needed secret. The runtime uses Application Default Credentials from its attached service account.
 
-Commit provider version constraints and `.terraform.lock.hcl`. Provide a placeholder variables example and ignore actual `.tfvars` and local state. Use a GCS remote state backend for shared deployments; document its one-time bucket bootstrap. Build and push the server image before applying its image reference through Terraform.
+Commit provider version constraints and `.terraform.lock.hcl`. Provide a placeholder variables example and ignore actual `.tfvars` and local state. Use a GCS remote state backend for shared deployments; document its one-time backend bucket bootstrap. Build the React assets and Spring Cloud Function deployment archive before applying Terraform; Terraform uploads the archive to its source bucket and deploys the function from that source.
 
 ## Local development with Docker Compose
 
@@ -337,7 +341,7 @@ Requirements:
 
 - `docker compose up --build` starts all services; `web` becomes ready after `api` is healthy, and `api` waits for MongoDB to pass its health check.
 - `mongo` uses the official `mongo:8.0` image and a named local data volume. The local database name is `subscription_tracker`; collections are `subscriptions` and `users`.
-- `api` uses `MONGODB_URI=mongodb://mongo:27017/subscription_tracker` and the fixed local UID. It must not require Firebase credentials, OAuth configuration, `GOOGLE_APPLICATION_CREDENTIALS`, or a remote database connection.
+- `api` runs the Google Functions Framework Java runner on port `8080`, with the GCP Spring Cloud Function adapter and `local` profile. It uses `MONGODB_URI=mongodb://mongo:27017/subscription_tracker` and the fixed local UID. It must not require Firebase credentials, OAuth configuration, `GOOGLE_APPLICATION_CREDENTIALS`, or a remote database connection.
 - The Vite server proxies API requests to `api` so the browser uses one local origin. Set local auth mode only in the Compose/Vite development environment; production builds always use Firebase Authentication.
 - MongoDB listens on the Compose network and may expose its port to the host for local inspection. Do not use local MongoDB data as production data.
 - Add `docker compose down` as the documented stop command. No Firebase or Google Cloud credentials are needed for the local workflow.
@@ -370,3 +374,5 @@ No role-based permissions, admin UI, subscription sharing, manual payment record
 - [Firestore with MongoDB compatibility overview](https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/overview)
 - [Connect to Firestore with MongoDB compatibility](https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/connect)
 - [Firestore database ID constraints](https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/create-databases#database-id)
+- [Cloud Run functions](https://docs.cloud.google.com/run/docs/functions/overview)
+- [Spring Cloud Function GCP adapter](https://docs.spring.io/spring-cloud-function/reference/spring-cloud-function.html#_google_cloud_functions)
