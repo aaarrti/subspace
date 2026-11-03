@@ -1,0 +1,15 @@
+.git
+target
+**/node_modules
+**/.next
+**/.terraform
+**/out
+**/.env*
+**/next-env.d.ts
+**/*.tsbuildinfo
+**/*.tfstate*
+**/*.tfvars
+terraform
+pulumi
+.pulumi-state
+docs

@@ -1,47 +1,47 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
 # Repository Guidelines
 
-## Project Goals
+## Architecture
 
-- Subscription Tracker is a personal-use utility for tracking recurring subscription payments.
-- Target platforms are desktop and Android. Do not optimize for public multi-user SaaS, enterprise auth, or broad app-store hardening unless asked.
-- The app should let the same user share subscription data across desktop and Android.
-- MongoDB is the shared database. SQLite is no longer part of the intended architecture.
-- The MongoDB database is always `subscription_tracker`; the collection is always `subscriptions`.
-- Because this is personal-use software, it is acceptable for the app to prompt for a MongoDB URI during startup instead of requiring a bundled backend service.
-- Do not hard-code or commit real MongoDB credentials. Use local environment values, ignored config, or an in-app startup prompt/storage flow.
+- The Next.js App Router project is at the repository root, with TypeScript under `src/`. A standalone Node.js build serves the app and assets in one Cloud Run container. The root Dockerfile builds the image.
+- Use Server Components for authenticated reads and Server Actions for mutations. Keep the database and session code in server-only modules. Use Client Components for interactivity and pass them only the data they need.
+- See [docs/SPEC.md](docs/SPEC.md) for application behavior, data formats, and deployment settings.
+- Run `just mongo-up` for local MongoDB and `just ui-run` for the Next.js dev server. See [README.md](README.md) for local and Cloud Run commands. The Pulumi project lives in `pulumi/`. Run `just pulumi-init` to initialize its local stack.
 
-## Current Architecture
+## Server, security, and data
 
-- Frontend: React 19, Vite, MUI, Recharts, date-fns.
-- Shell: Tauri 2.
-- Backend boundary: React calls Rust through Tauri IPC commands.
-- Database ownership: Rust handles all MongoDB operations. React must not import MongoDB clients or talk to the database directly.
-- Current IPC commands include getting dashboard data, listing, creating, and deleting subscriptions.
-- Timeframe selections such as value/unit for spent, due, and usage views are passed as IPC args. React must not recompute dashboard totals, payment occurrences, or usage series locally.
-- Date logic and subscription calculations live in Rust, including recurring billing cycles, cancellation/end-date inclusion rules, dashboard totals, upcoming payments, and usage chart buckets.
-- MongoDB configuration is loaded from `MONGODB_URI` for development or from the app's persisted local config after the first-launch URI prompt. Database and collection names are fixed.
-- Subscription documents store `price` as MongoDB `Decimal128`, `startDate` as a datetime, and optional `endDate` as a datetime. Frontend date inputs use `DD/MM/YY`; Rust converts to and from BSON datetimes.
-- Money values crossing IPC are serialized as strings. Rust should use decimal arithmetic for prices, totals, payments, and usage buckets; React may convert those strings to numbers only for display-only chart coordinates.
-- `endDate` represents the cancellation date. Subscription payment calculations must not include generated payments after `endDate`.
-- If no MongoDB URI is configured, prompt the user during startup and persist it locally for personal use.
+- Validate all inputs and authenticate and authorize each protected Server Action and read. Derive identity from the verified signed HTTP-only session cookie and scope subscription operations to that user. Clear the cookie on logout and account deletion.
+- Store only Argon2 password hashes. Do not log passwords, hashes, session cookies, tokens, or session secrets. Keep secrets out of source, static assets, and `NEXT_PUBLIC_` variables.
+- Read `SESSION_SECRET` on the server. Supply a long random value through Secret Manager and set `SESSION_COOKIE_SECURE=true` on Cloud Run. Use `false` only for local HTTP development.
+- Use Firestore Enterprise in MongoDB-compatible mode with the Cloud Run service account and OIDC. Keep database credentials and service-account keys out of the repository.
+- Store account timestamps as BSON dates. Keep date-only subscription values distinct from UTC instants and represent monetary values without binary floating-point arithmetic.
+- Keep local infrastructure state and stack configuration private. Do not commit credentials, session secrets, user data, state files, or real `.tfvars` files. Users must manually add Secret Manager secret values. Infrastructure code must not create, populate, or update secret versions.
 
-## React
+## Components and styling
 
-- This app uses React 19 with the React Compiler assumptions in mind.
-- The web UI uses Vite, React, shadcn/ui, and React Query.
-- For shadcn/ui documentation, component search, and usage examples, use the shadcn MCP tools first. If the shadcn MCP is unavailable, stop shadcn-specific work and ask the user to install or enable it; do not substitute web search or another source.
-- Do not add `React.memo`, `useMemo`, or `useCallback` as default performance boilerplate.
-- Let the compiler handle routine render optimization.
-- Only add manual memoization when it is needed for semantics or an external API contract, or when profiling shows a concrete performance issue.
-- Keep component state local and simple before reaching for optimization helpers.
-- When component state has several related fields or transition rules, use `useReducer` instead of many separate `useState` calls.
-- Define component props as named `type` aliases instead of inline object types in function signatures.
-- Store empty input values as `null` in React state. Convert `null` to `""` only at the controlled input render boundary when required by React/MUI.
-- If a custom hook is used by only one component, keep that hook in the same file as the component.
-- For custom data hooks that expose `data` and `isLoading`, use React Suspense for loading and show a skeleton fallback instead of rendering spinner branches from `isLoading`.
-- Prefer shadcn/ui components that satisfy the product need before creating custom controls.
+- Use 24px (`space-y-6` / `gap-y-6`) between major page sections and vertically stacked content cards.
+- React Compiler handles routine memoization. Do not add `React.memo`, `useMemo`, or `useCallback` unless stable identity is required by a specific API contract.
+- Keep component props as named `type` aliases. Keep state local; use `useReducer` when a component has more than three state values or related values transition together.
+- Store empty input values as `null` in React state, converting to `""` only at controlled input boundaries.
+- Keep custom hooks in their component file when only that component uses them. Prefer Suspense with a skeleton fallback for data hooks and use existing UI components when they fit.
+- Always use braces for `if` statements, including single-statement branches.
 
-## Formatting
+## Repository workflow
 
-- After any JavaScript, TypeScript, JSON, Markdown, or other Prettier-supported file change, run Prettier before finishing the task.
-- After any Rust file change, run `cargo fmt` before finishing the task.
+- Read the relevant installed Next.js guide under `node_modules/next/dist/docs/` before changing framework-specific behavior.
+- Update the relevant documentation or this `AGENTS.md` alongside every implementation change.
+- Run Prettier after changing JavaScript, TypeScript, JSON, Markdown, or another supported file. Do not run tests unless requested.
+- On Linux, write shell scripts for ZSH. Prefer ZSH builtins over complicated Bash-compatible constructs and use `zargs` instead of `xargs`.
+- Prefer codebase-memory MCP tools for code discovery. Fall back to `rg` for string literals, configuration, and non-code files.
+- If a required CLI, MCP server, plugin, or local tool is unavailable, stop dependent work and ask the user to enable it; do not install or substitute a workaround without authorization.
+- Treat each `FIXME` as actionable: fix the underlying issue before removing its marker.
+- Keep Gitleaks enabled. Scope known false-positive allowlists to the specific file and pattern in `.gitleaks.toml`.

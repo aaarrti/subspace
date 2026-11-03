@@ -1,0 +1,28 @@
+[[rules]]
+id = "hardcoded-identity-or-secret"
+description = "Hard-coded identity or secret field"
+regex = '''(?i)["']?(password|passwd|pwd|api[_-]?key|secret|token|username|user[_-]?name|login|first[_-]?name|last[_-]?name|full[_-]?name|display[_-]?name)["']?[ \t]*[:=][ \t]*["'][^"'$<{][^"']{2,}["']'''
+
+    [[rules.allowlists]]
+    stopwords = [
+        "changeme",
+        "dummy",
+        "example",
+        "local developer",
+        "local-developer",
+        "placeholder",
+        "redacted",
+        "test",
+    ]
+
+[[allowlists]]
+description = "Password autocomplete values are browser metadata, not credentials"
+paths = ['''^frontend/src/components/sign-in-page\.tsx$''']
+regexTarget = "line"
+regexes = ['''autoComplete=\{mode === "login" \? "current-password" : "new-password"\}''']
+
+[[allowlists]]
+description = "The service-account display label is not a user identity or secret"
+paths = ['''^infra/terraform/main\.tf$''']
+regexTarget = "line"
+regexes = ['''display_name = "Subscription Tracker Cloud Run runtime"''']

@@ -1,0 +1,231 @@
+name: subscription-tracker
+runtime: yaml
+description: Google Cloud infrastructure for Subscription Tracker.
+
+backend:
+  url: file://../.pulumi-state
+
+config:
+  projectId:
+    type: string
+  region:
+    default: europe-west3
+  firestoreLocation:
+    default: europe-west3
+  serviceName:
+    default: subscription-tracker
+  artifactRegistryRepository:
+    default: subscription-tracker
+  sessionSecretName:
+    default: session-secret
+  sessionSecretVersion:
+    type: string
+    default: ""
+  attachSessionSecret:
+    type: integer
+    default: 0
+  containerImage:
+    default: us-docker.pkg.dev/cloudrun/container/hello
+  minInstanceCount:
+    type: integer
+    default: 0
+  maxInstanceCount:
+    type: integer
+    default: 1
+  availableMemory:
+    default: 1Gi
+
+variables:
+  runtimeMember: serviceAccount:${runtimeAccount.email}
+  mongoUri: mongodb://${database.uid}.${database.locationId}.firestore.goog:443/${database.name}?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE
+
+  projectEnv:
+    name: GOOGLE_CLOUD_PROJECT
+    value: ${projectId}
+  mongoEnv:
+    name: MONGODB_URI
+    value: ${mongoUri}
+  secureCookieEnv:
+    name: SESSION_COOKIE_SECURE
+    value: "true"
+  bootstrapEnv:
+    - ${projectEnv}
+    - ${mongoEnv}
+    - ${secureCookieEnv}
+  applicationEnv:
+    - ${projectEnv}
+    - ${mongoEnv}
+    - ${secureCookieEnv}
+    - name: SESSION_SECRET
+      valueSource:
+        secretKeyRef:
+          secret: ${sessionSecret.secretId}
+          version: ${sessionSecretVersion}
+
+resources:
+  google:
+    type: pulumi:providers:gcp
+    defaultProvider: true
+    properties:
+      project: ${projectId}
+      region: ${region}
+    options:
+      version: 10.6.0
+
+  artifactRegistryApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: artifactregistry.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  resourceManagerApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: cloudresourcemanager.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  firestoreApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: firestore.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  iamApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: iam.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  runApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: run.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  secretManagerApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: secretmanager.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  serviceUsageApi:
+    type: gcp:projects/service:Service
+    properties:
+      service: serviceusage.googleapis.com
+      disableOnDestroy: false
+      disableDependentServices: false
+
+  database:
+    type: gcp:firestore/database:Database
+    properties:
+      name: subscription-tracker
+      locationId: ${firestoreLocation}
+      type: FIRESTORE_NATIVE
+      databaseEdition: ENTERPRISE
+      mongodbCompatibleDataAccessMode: DATA_ACCESS_MODE_ENABLED
+      deleteProtectionState: DELETE_PROTECTION_DISABLED
+      deletionPolicy: DELETE
+    options:
+      dependsOn: ["${firestoreApi}"]
+
+  imageRepository:
+    type: gcp:artifactregistry/repository:Repository
+    properties:
+      location: ${region}
+      repositoryId: ${artifactRegistryRepository}
+      description: Container images for Subscription Tracker
+      format: DOCKER
+    options:
+      dependsOn: ["${artifactRegistryApi}"]
+
+  runtimeAccount:
+    type: gcp:serviceaccount/account:Account
+    properties:
+      accountId: ${serviceName}-runtime
+      displayName: Subscription Tracker Cloud Run runtime
+    options:
+      dependsOn: ["${iamApi}"]
+
+  firestoreAccess:
+    type: gcp:projects/iAMMember:IAMMember
+    properties:
+      project: ${projectId}
+      role: roles/datastore.user
+      member: ${runtimeMember}
+    options:
+      dependsOn: ["${resourceManagerApi}"]
+
+  sessionSecret:
+    type: gcp:secretmanager/secret:Secret
+    properties:
+      secretId: ${sessionSecretName}
+      replication:
+        auto: {}
+    options:
+      dependsOn: ["${secretManagerApi}"]
+
+  secretAccess:
+    type: gcp:secretmanager/secretIamMember:SecretIamMember
+    properties:
+      secretId: ${sessionSecret.secretId}
+      role: roles/secretmanager.secretAccessor
+      member: ${runtimeMember}
+
+  service:
+    type: gcp:cloudrunv2/service:Service
+    properties:
+      name: ${serviceName}
+      location: ${region}
+      ingress: INGRESS_TRAFFIC_ALL
+      deletionProtection: false
+      scaling:
+        minInstanceCount: ${minInstanceCount}
+        maxInstanceCount: ${maxInstanceCount}
+      template:
+        serviceAccount: ${runtimeAccount.email}
+        containers:
+          - image: ${containerImage}
+            ports:
+              containerPort: 8080
+            resources:
+              limits:
+                cpu: "1"
+                memory: ${availableMemory}
+            envs:
+              fn::select:
+                - ${attachSessionSecret}
+                - - ${bootstrapEnv}
+                  - ${applicationEnv}
+    options:
+      dependsOn:
+        - ${artifactRegistryApi}
+        - ${resourceManagerApi}
+        - ${firestoreApi}
+        - ${iamApi}
+        - ${runApi}
+        - ${secretManagerApi}
+        - ${serviceUsageApi}
+        - ${secretAccess}
+        - ${firestoreAccess}
+
+  publicInvoker:
+    type: gcp:cloudrunv2/serviceIamMember:ServiceIamMember
+    properties:
+      location: ${service.location}
+      name: ${service.name}
+      role: roles/run.invoker
+      member: allUsers
+
+outputs:
+  cloud_run_url: ${service.uri}
+  artifact_registry_image_prefix: ${region}-docker.pkg.dev/${projectId}/${imageRepository.repositoryId}
+  runtime_service_account: ${runtimeAccount.email}
+  firestore_database: ${database.name}
+  mongodb_uri: ${mongoUri}
+  session_secret_name: ${sessionSecret.secretId}
