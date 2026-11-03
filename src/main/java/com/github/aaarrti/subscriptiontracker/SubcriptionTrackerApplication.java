@@ -3,7 +3,6 @@ package com.github.aaarrti.subscriptiontracker;
 import com.github.aaarrti.subscriptiontracker.service.FunctionRequestI;
 import com.github.aaarrti.subscriptiontracker.service.FunctionResponseI;
 import com.github.aaarrti.subscriptiontracker.service.SubscriptionTrackerRequestHandler;
-
 import java.util.function.Function;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -17,7 +16,8 @@ public class SubcriptionTrackerApplication {
   }
 
   @Bean
-  public Function<FunctionRequestI, FunctionResponseI> cloudRunFunction(SubscriptionTrackerRequestHandler handler) {
+  public Function<FunctionRequestI, FunctionResponseI> cloudRunFunction(
+      SubscriptionTrackerRequestHandler handler) {
     return request -> handler.handle(request);
   }
 }

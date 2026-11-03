@@ -17,6 +17,7 @@ This document is the implementation contract for the replacement. Implementers s
 - Static hosting: package the Vite production output as resources in the function deployment archive. Use one HTTP function entry point to route API requests and serve static assets. Serve real asset paths as files and fall back to `index.html` for browser routes; `/api/**` must never fall through to the SPA.
 - The Cloud Run function is publicly invokable so browsers can load the app and call its API. Every API endpoint other than health requires valid Firebase authentication. Public invocation does not mean public data access.
 - Use `spring-cloud-function-adapter-gcp` and the Google Functions Framework Java runner. The deployed HTTP function entry point is `org.springframework.cloud.function.adapter.gcp.GcfJarLauncher`; use a supported Java runtime compatible with the selected Spring Boot release.
+- Enable compact object headers for the Spring JVM application with `-XX:+UseCompactObjectHeaders` in local JVM launches and `JAVA_TOOL_OPTIONS` for the deployed Cloud Run function. The deployed Java runtime must support this JVM option.
 - The HTTP function receives the original method, full path, query parameters, headers, and body. It dispatches `/api/v1/**` to the API handlers and serves the packaged SPA for other browser routes. It must preserve status codes, response headers, content types, and binary asset bodies.
 
 ## User-visible product behavior
@@ -342,6 +343,7 @@ Requirements:
 - `docker compose up --build` starts all services; `web` becomes ready after `api` is healthy, and `api` waits for MongoDB to pass its health check.
 - `mongo` uses the official `mongo:8.0` image and a named local data volume. The local database name is `subscription_tracker`; collections are `subscriptions` and `users`.
 - `api` runs the Google Functions Framework Java runner on port `8080`, with the GCP Spring Cloud Function adapter and `local` profile. It uses `MONGODB_URI=mongodb://mongo:27017/subscription_tracker` and the fixed local UID. It must not require Firebase credentials, OAuth configuration, `GOOGLE_APPLICATION_CREDENTIALS`, or a remote database connection.
+- `api` sets `JAVA_TOOL_OPTIONS=-XX:+UseCompactObjectHeaders` so the JVM launched by the Functions Framework uses compact object headers.
 - The Vite server proxies API requests to `api` so the browser uses one local origin. Set local auth mode only in the Compose/Vite development environment; production builds always use Firebase Authentication.
 - MongoDB listens on the Compose network and may expose its port to the host for local inspection. Do not use local MongoDB data as production data.
 - Add `docker compose down` as the documented stop command. No Firebase or Google Cloud credentials are needed for the local workflow.
@@ -362,6 +364,15 @@ Requirements:
 - Recurrence tests cover weekly through yearly cycles, month/year boundaries, reference-date boundaries, end-date inclusion, exclusions, and decimal calculations grouped by currency.
 - Backend endpoint tests cover auth, ownership isolation, validation, filters, CRUD, account deletion, and dashboard response shape.
 - Terraform `init`, `validate`, and `plan` succeed with documented inputs and no committed credentials. Deployment smoke checks load the SPA, health endpoint, authenticated profile, subscriptions, and dashboard.
+
+## Final low-priority work
+
+Do this only after all other implementation work and acceptance criteria are complete:
+
+- Enable and validate Spring AOT processing for the Cloud Run function deployment.
+- Enable and validate JVM Leyden AOT for the deployed application.
+
+Treat both AOT items as low-priority optimization work. They must be the final implementation tasks and must not delay completion or validation of the functional app, local development workflow, or infrastructure.
 
 ## Out of scope
 

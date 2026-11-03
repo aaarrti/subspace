@@ -1,0 +1,7 @@
+{
+  "name": "subscription-tracker",
+  "private": true,
+  "workspaces": [
+    "frontend/subcription-tracker"
+  ]
+}

@@ -28,6 +28,8 @@
 ## React
 
 - This app uses React 19 with the React Compiler assumptions in mind.
+- The web UI uses Vite, React, shadcn/ui, and React Query.
+- For shadcn/ui documentation, component search, and usage examples, use the shadcn MCP tools first. If the shadcn MCP is unavailable, stop shadcn-specific work and ask the user to install or enable it; do not substitute web search or another source.
 - Do not add `React.memo`, `useMemo`, or `useCallback` as default performance boilerplate.
 - Let the compiler handle routine render optimization.
 - Only add manual memoization when it is needed for semantics or an external API contract, or when profiling shows a concrete performance issue.
@@ -37,7 +39,7 @@
 - Store empty input values as `null` in React state. Convert `null` to `""` only at the controlled input render boundary when required by React/MUI.
 - If a custom hook is used by only one component, keep that hook in the same file as the component.
 - For custom data hooks that expose `data` and `isLoading`, use React Suspense for loading and show a skeleton fallback instead of rendering spinner branches from `isLoading`.
-- Prefer official MUI component libraries, such as MUI X, over handrolled UI controls when they satisfy the product need and fit the existing MUI theme.
+- Prefer shadcn/ui components that satisfy the product need before creating custom controls.
 
 ## Formatting
 

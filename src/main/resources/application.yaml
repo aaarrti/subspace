@@ -1,4 +1,14 @@
-
 spring:
-  application: 
+  application:
     name: subscription-tracker
+  threads:
+    virtual:
+      enabled: true
+  output:
+    ansi: 
+      enabled: NEVER
+  cloud:
+    function:
+      web:
+        path: /functions
+
