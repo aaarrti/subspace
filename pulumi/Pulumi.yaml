@@ -1,6 +1,6 @@
-name: subscription-tracker
+name: subspace
 runtime: yaml
-description: Google Cloud infrastructure for Subscription Tracker.
+description: Google Cloud infrastructure for Subspace.
 
 backend:
   url: file://../.pulumi-state
@@ -13,9 +13,9 @@ config:
   firestoreLocation:
     default: europe-west3
   serviceName:
-    default: subscription-tracker
+    default: subspace
   artifactRegistryRepository:
-    default: subscription-tracker
+    default: subspace
   sessionSecretName:
     default: session-secret
   sessionSecretVersion:
@@ -124,7 +124,7 @@ resources:
   database:
     type: gcp:firestore/database:Database
     properties:
-      name: subscription-tracker
+      name: subspace
       locationId: ${firestoreLocation}
       type: FIRESTORE_NATIVE
       databaseEdition: ENTERPRISE
@@ -139,7 +139,7 @@ resources:
     properties:
       location: ${region}
       repositoryId: ${artifactRegistryRepository}
-      description: Container images for Subscription Tracker
+      description: Container images for Subspace
       format: DOCKER
     options:
       dependsOn: ["${artifactRegistryApi}"]
@@ -148,7 +148,7 @@ resources:
     type: gcp:serviceaccount/account:Account
     properties:
       accountId: ${serviceName}-runtime
-      displayName: Subscription Tracker Cloud Run runtime
+      displayName: Subspace Cloud Run runtime
     options:
       dependsOn: ["${iamApi}"]
 

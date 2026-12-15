@@ -1,6 +1,6 @@
-# Subscription Tracker
+# Subspace
 
-Subscription Tracker is a Next.js app packaged as a standalone Cloud Run container. See [the application specification](docs/SPEC.md) and [infrastructure guide](docs/INFRASTRUCTURE.md) for architecture and operator details.
+Subspace is a personal finance workspace. Subscription tracking is its current feature; a manually imported finance dashboard is planned. It is a Next.js app packaged as a standalone Cloud Run container. See the [product specification](docs/SPEC.md), [task list](docs/TASK.md), and [infrastructure guide](docs/INFRASTRUCTURE.md) for product and operator details.
 
 ## Local development
 

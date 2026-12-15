@@ -1,15 +1,5 @@
-import { AppShell } from "@/components/app-shell"
-import DashboardPage from "@/components/dashboard-page"
-import { requireViewer } from "@/server/auth"
-import { getDashboard } from "@/server/dashboard"
+import { redirect } from "next/navigation"
 
-export default async function Page({ searchParams }: PageProps<"/">) {
-  const viewer = await requireViewer()
-  const { args, data } = await getDashboard(await searchParams)
-
-  return (
-    <AppShell username={viewer.username}>
-      <DashboardPage username={viewer.username} args={args} data={data} />
-    </AppShell>
-  )
+export default function Page() {
+  redirect("/subscriptions")
 }

@@ -57,7 +57,7 @@ export async function signIn(
   } catch {
     return { ok: false, message: "Sign-in is unavailable. Try again." }
   }
-  redirect(deletionPending ? "/account" : "/")
+  redirect(deletionPending ? "/account" : "/subscriptions")
 }
 
 export async function register(
@@ -95,7 +95,7 @@ export async function register(
     return { ok: false, message: "Could not create your account. Try again." }
   }
   await createSession(username, now, ownerKey)
-  redirect("/")
+  redirect("/subscriptions")
 }
 
 export async function signOut(): Promise<void> {

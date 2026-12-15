@@ -6,8 +6,8 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
-  title: "Subspace — subscription tracker",
-  description: "A clear view of your recurring subscriptions and upcoming payments.",
+  title: "Subspace",
+  description: "A clear view of your subscriptions and personal finances.",
 }
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })

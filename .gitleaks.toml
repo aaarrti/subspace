@@ -17,12 +17,12 @@ regex = '''(?i)["']?(password|passwd|pwd|api[_-]?key|secret|token|username|user[
 
 [[allowlists]]
 description = "Password autocomplete values are browser metadata, not credentials"
-paths = ['''^frontend/src/components/sign-in-page\.tsx$''']
+paths = ['''^src/components/sign-in-page\.tsx$''']
 regexTarget = "line"
 regexes = ['''autoComplete=\{mode === "login" \? "current-password" : "new-password"\}''']
 
 [[allowlists]]
 description = "The service-account display label is not a user identity or secret"
-paths = ['''^infra/terraform/main\.tf$''']
+paths = ['''^pulumi/Pulumi\.yaml$''']
 regexTarget = "line"
-regexes = ['''display_name = "Subscription Tracker Cloud Run runtime"''']
+regexes = ['''displayName: Subspace Cloud Run runtime''']

@@ -26,7 +26,7 @@ async function writeSubscription(
   } catch {
     return { ok: false, message: failureMessage }
   }
-  revalidatePath("/")
+  revalidatePath("/subscriptions")
   return { ok: true }
 }
 

@@ -13,7 +13,7 @@ export function AppShell({ username, children }: AppShellProps) {
       <AppHeader username={username} />
       {children}
       <footer className="mx-auto max-w-7xl px-5 pt-2 pb-8 text-xs text-muted-foreground sm:px-8">
-        A calmer view of your recurring spend.
+        A calmer view of your finances.
       </footer>
     </div>
   )

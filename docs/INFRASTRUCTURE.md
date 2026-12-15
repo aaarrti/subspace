@@ -1,6 +1,6 @@
 # Infrastructure
 
-The Pulumi YAML project in `pulumi/` provisions a Cloud Run service, a named `subscription-tracker` Firestore Enterprise database in MongoDB-compatible mode, an Artifact Registry repository, a runtime service account and IAM grants, and Secret Manager metadata. Cloud Run uses OIDC with the runtime service account to access Firestore. The standalone Next.js container listens on `0.0.0.0` using the port injected by Cloud Run.
+The Subspace Pulumi YAML project in `pulumi/` provisions a Cloud Run service, a named `subspace` Firestore Enterprise database in MongoDB-compatible mode, an Artifact Registry repository, a runtime service account and IAM grants, and Secret Manager metadata. Cloud Run uses OIDC with the runtime service account to access Firestore. The standalone Next.js container listens on `0.0.0.0` using the port injected by Cloud Run.
 
 ## Set up a local stack
 

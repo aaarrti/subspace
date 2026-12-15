@@ -13,7 +13,7 @@ export default function NotFound() {
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           The address may be outdated, or the page may have moved.
         </p>
-        <Button className="mt-6" render={<Link href="/" />}>
+        <Button className="mt-6" render={<Link href="/subscriptions" />}>
           Go to overview
         </Button>
       </section>

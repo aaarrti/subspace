@@ -17,7 +17,7 @@ export default async function AccountPage() {
     <AppShell username={viewer.username}>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
         <Link
-          href="/"
+          href="/subscriptions"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={15} aria-hidden="true" /> Back to overview
@@ -28,7 +28,7 @@ export default async function AccountPage() {
           </p>
           <h1 className="mt-1 text-3xl font-medium tracking-tight">Your account</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Your identity and subscription data are private to your account.
+            Your identity and financial data are private to your account.
           </p>
         </div>
 

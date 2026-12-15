@@ -7,7 +7,7 @@ import { getAccountOwner } from "@/server/auth"
 export default async function SignInRoute() {
   const account = await getAccountOwner()
   if (account) {
-    redirect(account.deleting ? "/account" : "/")
+    redirect(account.deleting ? "/account" : "/subscriptions")
   }
 
   return (
