@@ -61,6 +61,7 @@ This plan adds the first finance dashboard while retaining subscription tracking
 - [ ] Verify historical rate cache hits and misses, weekend fallback dates, scheduled refresh retries, and EUR conversion rounding.
 - [ ] Verify totals for tags and periods, excluded transactions, full payment/refund pairs, and EUR source amounts with original-currency metadata.
 - [ ] Update README, product specification, and any affected operator documentation.
+- [ ] Create GitHub Actions workflows to build and deploy new application versions from CI, and document the required repository configuration and release trigger.
 - [ ] Run the repository's requested formatting and validation commands before delivery.
 
 ## Out of scope for this release
