@@ -4,6 +4,8 @@ import Link from "next/link"
 import { signOut } from "@/app/actions/account"
 import { ThemeToggle } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 type AppHeaderProps = {
   username: string
@@ -14,17 +16,21 @@ export function AppHeader({ username }: AppHeaderProps) {
 
   return (
     <header className="border-b border-border bg-card dark:border-border dark:bg-background/95">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8">
-        <Link
-          href="/subscriptions"
-          className="flex items-center gap-3"
-          aria-label="Subspace subscriptions"
-        >
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <Sparkles size={19} aria-hidden="true" />
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight">subspace</span>
-        </Link>
+      <div className="flex h-[72px] items-center justify-between px-5 sm:px-8">
+        <div className="flex items-center gap-3">
+          <SidebarTrigger aria-label="Toggle navigation" />
+          <Separator orientation="vertical" className="h-5" />
+          <Link
+            href="/subscriptions"
+            className="flex items-center gap-3"
+            aria-label="Subspace subscriptions"
+          >
+            <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <Sparkles size={19} aria-hidden="true" />
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight">subspace</span>
+          </Link>
+        </div>
 
         <ThemeToggle />
 

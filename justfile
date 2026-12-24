@@ -36,6 +36,9 @@ pulumi-preview:
 pulumi-up:
     pulumi -C pulumi up
 
+pulumi-url:
+    pulumi -C pulumi stack output cloud_run_url
+
 add-session-secret-version:
     @secret_name=$(pulumi -C pulumi stack output session_secret_name); version_name=$(openssl rand -base64 48 | gcloud secrets versions add "$secret_name" --project="{{ project_id }}" --data-file=- --format='value(name)'); print -r -- "${version_name##*/}"
 

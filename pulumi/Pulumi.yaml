@@ -33,7 +33,7 @@ config:
     type: integer
     default: 1
   availableMemory:
-    default: 1Gi
+    default: 2Gi
 
 variables:
   runtimeMember: serviceAccount:${runtimeAccount.email}

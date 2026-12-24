@@ -16,7 +16,7 @@ export default function DashboardPage({ username, args, data }: DashboardPagePro
   const next = data.nextPayment
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8">
+    <div className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8">
       <section className="relative overflow-hidden rounded-xl border border-border bg-muted/50 px-6 py-3 text-foreground sm:px-9 sm:py-4">
         <div className="absolute -top-24 -right-16 size-72 rounded-full border border-border" />
         <div className="absolute right-14 -bottom-32 size-72 rounded-full border border-border" />
@@ -150,7 +150,7 @@ export default function DashboardPage({ username, args, data }: DashboardPagePro
           </section>
         }
       />
-    </main>
+    </div>
   )
 }
 

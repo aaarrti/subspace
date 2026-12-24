@@ -9,3 +9,5 @@ Run `npm ci` at the repository root. Copy `.env.example` to `.env` and replace `
 ## Cloud Run deployment
 
 Initialize the local Pulumi stack with `GOOGLE_CLOUD_PROJECT=PROJECT_ID just pulumi-init`. The [infrastructure guide](docs/INFRASTRUCTURE.md) covers initial deployment and subsequent image updates.
+
+Print the deployed Cloud Run service URL with `just pulumi-url`.

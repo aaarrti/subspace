@@ -6,7 +6,7 @@ export default async function TransactionsPage() {
 
   return (
     <AppShell username={viewer.username}>
-      <main className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
         <div>
           <p className="text-xs font-medium tracking-wide text-muted-foreground">FINANCE</p>
           <h1 className="mt-1 text-3xl font-medium tracking-tight">Transactions</h1>
@@ -14,7 +14,7 @@ export default async function TransactionsPage() {
             Transaction imports and spending insights will appear here.
           </p>
         </div>
-      </main>
+      </div>
     </AppShell>
   )
 }

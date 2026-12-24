@@ -15,7 +15,7 @@ export default async function AccountPage() {
   const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" })
   return (
     <AppShell username={viewer.username}>
-      <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
         <Link
           href="/subscriptions"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -105,7 +105,7 @@ export default async function AccountPage() {
             </CardContent>
           </Card>
         </div>
-      </main>
+      </div>
     </AppShell>
   )
 }

@@ -7,7 +7,7 @@ This plan adds the first finance dashboard while retaining subscription tracking
 - [x] Change the favicon to the header's Lucide `Sparkles` icon and matching primary-color tile.
 - [x] Move subscription tracking to `/subscriptions`; make `/` redirect there and update account, sign-in, and brand links.
 - [x] Add an authenticated `/transactions` placeholder.
-- [ ] Move feature navigation into a shared responsive sidebar with active links for `/subscriptions` and `/transactions`, following the dashboard sidebar patterns in [shadcn/ui Blocks](https://ui.shadcn.com/blocks).
+- [x] Move feature navigation into a shared responsive sidebar with active links for `/subscriptions` and `/transactions`, following the dashboard sidebar patterns in [shadcn/ui Blocks](https://ui.shadcn.com/blocks).
 - [x] Rename the app package, local database, Pulumi project and resources, image names, Justfile recipes, metadata, and documentation to Subspace.
 
 ## 2. Implement the fixed CSV contract
